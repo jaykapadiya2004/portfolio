@@ -6,7 +6,7 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { air, skyMaterial, floorShader, gradeShader } from './materials.js';
 import { buildWorlds } from './worlds.js';
-import { keys, sample, ease, clamp01, step } from './path.js';
+import { keys, sample, ease, clamp01, step, glide } from './path.js';
 
 const $ = (s, el = document) => el.querySelector(s), $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const root = document.documentElement;
@@ -87,18 +87,20 @@ addEventListener('pointerdown', (e) => {
 });
 
 // Touch: tap the right half for the next scene, the left half for the one before.
-let flownTo = 0, flownAt = -Infinity;
+let flight = null; // { to, at }, then from, speed and time once the film picks it up
+const land = (p) => { const i = Math.min(Math.floor(p), spans.length - 1); scrollTo({ top: spans[i][0] + (p - i) * spans[i][1], behavior: 'instant' }); };
 // On main, not document: iOS only sends taps on plain text to a listener below body
 $('main').addEventListener('click', (e) => {
-  if (!tap || e.target.closest('a, button') || root.classList.contains('no-film')) return;
+  if (!tap || e.target.closest('a, button') || !root.classList.contains('ready') || root.classList.contains('no-film')) return;
+  if (flight && e.timeStamp - flight.at < 700) return; // an accidental double tap
   const stops = chapters.map((c, i) => i + ($('.mark', c)?.offsetTop ?? 0) / spans[i][1]);
-  // A quick second tap counts from where the first one is still heading
-  const from = e.timeStamp - flownAt < 1200 ? flownTo : filmPosition();
-  const i = step(stops, from, e.clientX < innerWidth / 2 ? -1 : 1);
+  const i = step(stops, flight ? flight.to : filmPosition(), e.clientX < innerWidth / 2 ? -1 : 1);
   if (i < 0) return;
-  flownTo = stops[i]; flownAt = e.timeStamp;
-  scrollTo({ top: spans[i][0] + (stops[i] - i) * spans[i][1] });
+  if (calm.matches) land(stops[i]); else flight = { to: stops[i], at: e.timeStamp };
 });
+// A swipe, a key or a link takes over from the flight
+for (const type of ['pointercancel', 'keydown', 'wheel']) addEventListener(type, () => { flight = null; }, { passive: true });
+addEventListener('click', (e) => { if (e.target.closest('a')) flight = null; }, true);
 
 $('.copy-mail').addEventListener('click', async (e) => {
   const b = e.currentTarget, mail = b.dataset.mail;
@@ -183,7 +185,7 @@ function start() {
 
   const look = { fog: new THREE.Color(), high: new THREE.Color(), sun: new THREE.Color() };
   const target = new THREE.Vector3(), sunAt = new THREE.Vector3(), aim = new THREE.Vector3();
-  let p = filmPosition(), t = 0, opened = 0, last = performance.now(), slow = 0, seen = 0;
+  let p = filmPosition(), t = 0, opened = 0, last = performance.now(), slow = 0, seen = 0, speed = 0;
 
   function frame(now) {
     requestAnimationFrame(frame);
@@ -192,8 +194,18 @@ function start() {
     // Reduced motion: hold on one composed shot per chapter and cut between them.
     if (calm.matches) { const i = Math.floor(goal); goal = i + (goal - i > .82 && i < 10 ? 1 : [0, .5, .5, .5, .5, .55, .56, .45, .45, .4, .3][i]); }
     const before = p;
-    p = calm.matches ? goal : p + (goal - p) * (1 - Math.exp(-real * 4.2));
-    if (Math.abs(goal - p) < 1e-5) p = goal;
+    if (flight && !calm.matches) {
+      const f = flight;
+      if (f.time === undefined) Object.assign(f, { from: p, speed, time: 0, length: 1.7 + .9 * Math.abs(f.to - p) });
+      f.time = Math.min(f.time + dt, f.length);
+      p = glide(f.from, f.to, f.speed * f.length, f.time / f.length);
+      land(p); // the page keeps up, so a swipe carries on from here
+      if (f.time === f.length) flight = null;
+    } else {
+      p = calm.matches ? goal : p + (goal - p) * (1 - Math.exp(-real * 4.2));
+      if (Math.abs(goal - p) < 1e-5) p = goal;
+    }
+    speed = (p - before) / Math.max(dt, .001);
     if (!still) t += dt;
     opened = calm.matches ? 1 : Math.min(1, opened + real / 2.4);
 

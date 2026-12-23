@@ -1,5 +1,5 @@
 import assert from 'node:assert';
-import { keys, sample, step } from './path.js';
+import { keys, sample, step, glide } from './path.js';
 
 let prev = sample(keys, 0);
 for (let p = 0.005; p <= 11; p += 0.005) {
@@ -22,3 +22,9 @@ assert.equal(step(stops, 1.6, 1), 2); // a little past its stop still counts as 
 assert.equal(step(stops, 1.6, -1), 0);
 assert.equal(step(stops, 3.42, 1), -1);
 console.log('tap steps ok');
+
+assert.equal(glide(1, 3, .8, 0), 1);
+assert.equal(glide(1, 3, .8, 1), 3);
+assert(Math.abs((glide(1, 3, .8, 1e-6) - 1) / 1e-6 - .8) < 1e-3, 'keeps its speed when redirected');
+for (let s = 0; s < 1; s += .01) assert(glide(0, 1, 1, s + .01) >= glide(0, 1, 1, s) && glide(0, 1, 1, s) <= 1, 'never overshoots');
+console.log('tap flight ok');

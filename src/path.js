@@ -57,3 +57,6 @@ export const ease = (a, b, v) => { const t = clamp01((v - a) / (b - a)); return 
 
 // Index of the nearest stop ahead of p (dir 1) or behind it (dir -1), or -1. Stops within .1 count as "here".
 export const step = (stops, p, dir) => dir > 0 ? stops.findIndex((s) => s > p + .1) : stops.findLastIndex((s) => s < p - .1);
+
+// Ease from a to b over s = 0..1, leaving at velocity v (per whole s) and arriving at rest
+export const glide = (a, b, v, s) => a + (b - a) * s * s * (3 - 2 * s) + v * s * (1 - s) * (1 - s);
