@@ -1,0 +1,6 @@
+[build]
+  command = "npm test && npm run build && mkdir -p public && cp -r index.html style.css site.js og.jpg fonts public/"
+  publish = "public"
+
+[build.environment]
+  NODE_VERSION = "22"
