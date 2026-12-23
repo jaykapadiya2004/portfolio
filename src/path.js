@@ -54,3 +54,6 @@ export function sample(ks, p) {
 
 export const clamp01 = (v) => Math.min(1, Math.max(0, v));
 export const ease = (a, b, v) => { const t = clamp01((v - a) / (b - a)); return t * t * (3 - 2 * t); };
+
+// Index of the nearest stop ahead of p (dir 1) or behind it (dir -1), or -1. Stops within .1 count as "here".
+export const step = (stops, p, dir) => dir > 0 ? stops.findIndex((s) => s > p + .1) : stops.findLastIndex((s) => s < p - .1);

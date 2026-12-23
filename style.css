@@ -36,6 +36,9 @@ header nav > *:active, .link:active { opacity: .7; }
 
 section { position: relative; height: calc(var(--len) * 1vh); }
 .mark { position: absolute; top: 54%; }
+main { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.touch { display: none; }
+@media (hover: none) and (pointer: coarse) { .touch { display: inline; } .no-touch { display: none; } }
 .pane { position: sticky; top: 0; height: 100vh; height: 100svh; display: flex; align-items: center; padding: 6rem var(--edge) 6rem; pointer-events: none; }
 .copy { --k: 0; --out: 0; width: min(37rem, 100%); opacity: calc(var(--k) * 1.4); transform: translateY(calc(var(--out) * -3rem)); }
 .copy.live { pointer-events: auto; }
@@ -109,7 +112,7 @@ html:not(.ready) .copy { transition: none; }
   .copy > .acts { margin-top: 1.2rem; }
   dl { gap: .5rem; margin-top: 1rem; }
   .about ul { gap: .5rem; margin-top: 1rem; }
-  .horizon a { pointer-events: none; }
+  .horizon, .horizon a { pointer-events: none; }
   footer { height: 56px; }
 }
 @media (prefers-reduced-motion: reduce) {

@@ -6,7 +6,7 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { air, skyMaterial, floorShader, gradeShader } from './materials.js';
 import { buildWorlds } from './worlds.js';
-import { keys, sample, ease, clamp01 } from './path.js';
+import { keys, sample, ease, clamp01, step } from './path.js';
 
 const $ = (s, el = document) => el.querySelector(s), $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const root = document.documentElement;
@@ -80,7 +80,25 @@ const setMenu = (open) => { menu.hidden = !open; menuBtn.setAttribute('aria-expa
 menuBtn.addEventListener('click', () => setMenu(menu.hidden));
 menu.addEventListener('click', (e) => e.target.closest('a') && setMenu(false));
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && !menu.hidden) { setMenu(false); menuBtn.focus(); } });
-addEventListener('pointerdown', (e) => { if (!menu.hidden && !e.target.closest('.menu, .menu-btn')) setMenu(false); });
+let tap = false; // a finger, with no menu or text selection for the tap to dismiss
+addEventListener('pointerdown', (e) => {
+  tap = e.pointerType === 'touch' && menu.hidden && getSelection().isCollapsed;
+  if (!menu.hidden && !e.target.closest('.menu, .menu-btn')) setMenu(false);
+});
+
+// Touch: tap the right half for the next scene, the left half for the one before.
+let flownTo = 0, flownAt = -Infinity;
+// On main, not document: iOS only sends taps on plain text to a listener below body
+$('main').addEventListener('click', (e) => {
+  if (!tap || e.target.closest('a, button') || root.classList.contains('no-film')) return;
+  const stops = chapters.map((c, i) => i + ($('.mark', c)?.offsetTop ?? 0) / spans[i][1]);
+  // A quick second tap counts from where the first one is still heading
+  const from = e.timeStamp - flownAt < 1200 ? flownTo : filmPosition();
+  const i = step(stops, from, e.clientX < innerWidth / 2 ? -1 : 1);
+  if (i < 0) return;
+  flownTo = stops[i]; flownAt = e.timeStamp;
+  scrollTo({ top: spans[i][0] + (stops[i] - i) * spans[i][1] });
+});
 
 $('.copy-mail').addEventListener('click', async (e) => {
   const b = e.currentTarget, mail = b.dataset.mail;
